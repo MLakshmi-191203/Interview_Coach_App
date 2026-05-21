@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="InterviewCoach.Client/InterviewCoach.Client.csproj" />
+  <Project Path="InterviewCoach.Server/InterviewCoach.Server.csproj" />
+  <Project Path="InterviewCoach.Shared/InterviewCoach.Shared.csproj" />
+</Solution>

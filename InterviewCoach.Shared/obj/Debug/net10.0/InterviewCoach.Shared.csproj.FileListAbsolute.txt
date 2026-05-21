@@ -1,0 +1,12 @@
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\bin\Debug\net10.0\InterviewCoach.Shared.deps.json
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\bin\Debug\net10.0\InterviewCoach.Shared.dll
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\bin\Debug\net10.0\InterviewCoach.Shared.pdb
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\InterviewCoach.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\InterviewCoach.Shared.AssemblyInfoInputs.cache
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\InterviewCoach.Shared.AssemblyInfo.cs
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\InterviewCoach.Shared.csproj.CoreCompileInputs.cache
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\InterviewCoach.Shared.sourcelink.json
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\InterviewCoach.Shared.dll
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\refint\InterviewCoach.Shared.dll
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\InterviewCoach.Shared.pdb
+C:\MLakshmi\ML\backup\ML\Myself\Python_practice\etl_framework\Interviewcoachapp\InterviewCoach.Shared\obj\Debug\net10.0\ref\InterviewCoach.Shared.dll

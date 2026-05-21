@@ -1,0 +1,275 @@
+@page "/interview-session/{SessionId}"
+@using InterviewCoach.Shared.DTOs
+@attribute [Authorize]
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+
+
+<PageTitle>Interview Session | Interview Coach</PageTitle>
+
+<style>
+    .session-banner {
+        background: linear-gradient(135deg, #3f51b5, #7c4dff);
+        border-radius: 16px;
+        padding: 24px 32px;
+        color: white;
+    }
+    .question-card {
+        border-radius: 16px;
+        border-left: 5px solid #3f51b5;
+        transition: box-shadow 0.2s ease;
+    }
+    .question-number-badge {
+        background: linear-gradient(135deg, #3f51b5, #7c4dff);
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+    .answered-badge { background: linear-gradient(135deg, #43a047, #66bb6a); }
+    .progress-bar-container {
+        background: rgba(255,255,255,0.2);
+        border-radius: 8px;
+        height: 6px;
+        overflow: hidden;
+    }
+    .progress-bar-fill {
+        height: 100%;
+        border-radius: 8px;
+        background: white;
+        transition: width 0.4s ease;
+    }
+</style>
+
+@if (_loading)
+{
+    <MudGrid Justify="Justify.Center" Class="mt-12">
+        <MudItem xs="12" Class="text-center">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+            <MudText Typo="Typo.body1" Color="Color.Secondary" Class="mt-4">Loading your interview session...</MudText>
+        </MudItem>
+    </MudGrid>
+}
+else if (_session == null)
+{
+    <MudAlert Severity="Severity.Error" Class="mt-6">
+        Session not found. <MudLink Href="/mock-interview">Start a new interview</MudLink>
+    </MudAlert>
+}
+else if (_submitting)
+{
+    <MudGrid Justify="Justify.Center" Class="mt-12">
+        <MudItem xs="12" Class="text-center">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+            <MudText Typo="Typo.h6" Class="mt-4 font-weight-bold">Submitting your answers...</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">Analysing responses and generating feedback. Please wait.</MudText>
+        </MudItem>
+    </MudGrid>
+}
+else
+{
+    <div class="session-banner mb-6">
+        <MudGrid AlignItems="AlignItems.Center">
+            <MudItem xs="12" md="8">
+                <MudText Typo="Typo.overline" Style="color:rgba(255,255,255,0.75); letter-spacing:2px;">ACTIVE SESSION</MudText>
+                <MudText Typo="Typo.h5" Class="font-weight-bold mb-2" Style="color:white;">@_session.Role</MudText>
+                <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.2); color:white;">@_session.InterviewType</MudChip>
+                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.2); color:white;">@_session.Difficulty</MudChip>
+                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.2); color:white;">@_session.Questions.Count Questions</MudChip>
+                </MudStack>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.8);" Class="mb-1">
+                    Progress: @_answeredCount / @_session.Questions.Count answered
+                </MudText>
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" style="width:@_progressPercent%"></div>
+                </div>
+            </MudItem>
+        </MudGrid>
+    </div>
+
+    @if (_answeredCount == 0)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-6">
+            Answer all @_session.Questions.Count questions below, then click <strong>Submit All Answers</strong> to receive your AI-powered feedback and score.
+        </MudAlert>
+    }
+
+    @for (int i = 0; i < _session.Questions.Count; i++)
+    {
+        var question = _session.Questions[i];
+        var index = i;
+        var isAnswered = !string.IsNullOrWhiteSpace(_answers[index].UserAnswer);
+
+        <MudCard Elevation="2" Class="question-card mb-5 pa-2" Style="@(isAnswered ? "border-left-color:#43a047;" : "")">
+            <MudCardContent>
+                <MudStack Row="true" AlignItems="AlignItems.Start" Spacing="3">
+                    <div class="question-number-badge @(isAnswered ? "answered-badge" : "")">
+                        @if (isAnswered)
+                        { <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> }
+                        else
+                        { @(index + 1) }
+                    </div>
+                    <div style="flex:1;">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-1">QUESTION @(index + 1) OF @_session.Questions.Count</MudText>
+                        <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-3" Style="line-height:1.5;">@question.QuestionText</MudText>
+                        <MudTextField id="@($"answer-{index}")"
+                                      @bind-Value="_answers[index].UserAnswer"
+                                      Label="Your Answer"
+                                      Variant="Variant.Outlined"
+                                      Lines="4"
+                                      Placeholder="Type your answer here..."
+                                      @oninput="UpdateProgress"
+                                      FullWidth="true" />
+                        @if (isAnswered)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Success" Class="mt-1">
+                                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Class="mr-1" />Answer saved
+                            </MudText>
+                        }
+                    </div>
+                </MudStack>
+            </MudCardContent>
+        </MudCard>
+    }
+
+    <!-- Inline Confirm Dialog -->
+    @if (_showConfirm)
+    {
+        <MudOverlay Visible="true" DarkBackground="true" ZIndex="9999">
+            <MudCard Style="border-radius:16px; padding:32px; max-width:480px; margin:auto;">
+                <MudText Typo="Typo.h6" Class="font-weight-bold mb-3">Confirm Submission</MudText>
+                <MudText Typo="Typo.body1" Class="mb-5">@_confirmMessage</MudText>
+                <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="2">
+                    <MudButton Variant="Variant.Outlined" OnClick="() => _showConfirm = false">Cancel</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnConfirmSubmit" Style="border-radius:50px;">Yes, Submit</MudButton>
+                </MudStack>
+            </MudCard>
+        </MudOverlay>
+    }
+
+    <MudCard Elevation="3" Class="pa-6 mt-4" Style="border-radius:16px; border-top:3px solid #3f51b5;">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
+            <div>
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Ready to submit?</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @if (_answeredCount < _session.Questions.Count)
+                    {
+                        @($"{_session.Questions.Count - _answeredCount} unanswered question(s) — unanswered questions will score 0.")
+                    }
+                    else
+                    {
+                        <span style="color:#43a047;">All questions answered! You're ready to submit.</span>
+                    }
+                </MudText>
+            </div>
+            <MudStack Row="true" Spacing="2">
+                <MudButton id="btn-back-to-setup" Variant="Variant.Outlined" Color="Color.Default" Href="/mock-interview" StartIcon="@Icons.Material.Filled.ArrowBack">Back</MudButton>
+                <MudButton id="btn-submit-answers"
+                           Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Send"
+                           OnClick="@(() => ConfirmSubmit())"
+                           Disabled="@(_answeredCount == 0)"
+                           Style="border-radius:50px; padding:10px 32px; font-weight:700;">
+                    Submit All Answers
+                </MudButton>
+            </MudStack>
+        </MudStack>
+    </MudCard>
+}
+
+@code {
+    [Parameter] public string SessionId { get; set; } = string.Empty;
+
+    private InterviewSessionDto? _session;
+    private List<InterviewAnswerDto> _answers = new();
+    private bool _loading = true;
+    private bool _submitting = false;
+    private int _answeredCount = 0;
+    private string _progressPercent = "0";
+    private bool _showConfirm = false;
+    private string _confirmMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _session = await Http.GetFromJsonAsync<InterviewSessionDto>($"api/interview/{SessionId}");
+            if (_session != null)
+            {
+                _answers = _session.Questions.Select(q => new InterviewAnswerDto
+                {
+                    QuestionId = q.Id,
+                    UserAnswer = string.Empty
+                }).ToList();
+                UpdateProgress();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load session: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void UpdateProgress()
+    {
+        _answeredCount = _answers.Count(a => !string.IsNullOrWhiteSpace(a.UserAnswer));
+        var pct = _session?.Questions.Count > 0
+            ? (double)_answeredCount / _session.Questions.Count * 100
+            : 0;
+        _progressPercent = pct.ToString("F0");
+    }
+
+    private void ConfirmSubmit()
+    {
+        var unanswered = _answers.Count(a => string.IsNullOrWhiteSpace(a.UserAnswer));
+        _confirmMessage = unanswered > 0
+            ? $"You have {unanswered} unanswered question(s). Unanswered questions will receive a score of 0. Submit anyway?"
+            : "All questions answered. Submit your answers now?";
+        _showConfirm = true;
+    }
+
+    private async Task OnConfirmSubmit()
+    {
+        _showConfirm = false;
+        await SubmitAnswers();
+    }
+
+    private async Task SubmitAnswers()
+    {
+        _submitting = true;
+        StateHasChanged();
+        try
+        {
+            var response = await Http.PostAsJsonAsync($"api/interview/submit/{SessionId}", _answers);
+            if (response.IsSuccessStatusCode)
+            {
+                NavigationManager.NavigateTo($"/interview-result/{SessionId}");
+            }
+            else
+            {
+                Snackbar.Add("Submission failed. Please try again.", Severity.Error);
+                _submitting = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"An error occurred: {ex.Message}", Severity.Error);
+            _submitting = false;
+        }
+    }
+}

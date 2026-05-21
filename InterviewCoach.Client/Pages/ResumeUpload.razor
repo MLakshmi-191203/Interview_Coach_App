@@ -1,0 +1,135 @@
+@page "/resume-upload"
+@attribute [Authorize]
+@using InterviewCoach.Shared.DTOs
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+
+<MudText Typo="Typo.h3" Class="mb-6 font-weight-bold">Upload Resume</MudText>
+
+<MudGrid Justify="Justify.Center">
+    <MudItem xs="12" md="8">
+        <MudCard Elevation="4" Class="pa-6">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h5" Class="font-weight-bold">Extract and Analyze Your Resume</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
+                        Upload your resume in PDF or DOCX format. Our AI parser will extract your experience, skills, and match them with career objectives.
+                    </MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudStack AlignItems="AlignItems.Center" Class="py-8 border-2 border-dashed border-indigo-200 rounded-lg justify-center mud-width-full">
+                    <MudIcon Icon="@Icons.Material.Filled.CloudUpload" Color="Color.Primary" Style="font-size: 4rem;" />
+                    
+                    @if (_selectedFile != null)
+                    {
+                        <MudText Typo="Typo.body1" Class="font-weight-bold mt-4">@_selectedFile.Name</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">@((_selectedFile.Size / 1024.0).ToString("F1")) KB</MudText>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body1" Class="mt-4">Drag and drop your file here or click below</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">Supported formats: PDF, DOCX (Max 10MB)</MudText>
+                    }
+                    
+                    <MudFileUpload T="IBrowserFile" FilesChanged="OnFileSelected" Accept=".pdf,.docx" Class="mt-4">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.FolderOpen">
+                                Choose File
+                            </MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload>
+                </MudStack>
+
+                @if (_uploading)
+                {
+                    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-6" />
+                    <MudText Align="Align.Center" Typo="Typo.body2">Processing file and extracting content...</MudText>
+                }
+            </MudCardContent>
+            <MudCardActions Class="justify-end pr-6 pb-6">
+                <MudButton Variant="Variant.Filled" 
+                           Color="Color.Primary" 
+                           Disabled="@(_selectedFile == null || _uploading)" 
+                           OnClick="UploadFile" 
+                           StartIcon="@Icons.Material.Filled.Publish"
+                           Class="px-6 py-2">
+                    Parse Resume
+                </MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private IBrowserFile? _selectedFile;
+    private bool _uploading = false;
+
+    private void OnFileSelected(IBrowserFile file)
+    {
+        if (file != null)
+        {
+            var ext = Path.GetExtension(file.Name).ToLowerInvariant();
+            if (ext != ".pdf" && ext != ".docx")
+            {
+                Snackbar.Add("Unsupported file format. Please upload PDF or DOCX.", Severity.Warning);
+                return;
+            }
+
+            if (file.Size > 10 * 1024 * 1024)
+            {
+                Snackbar.Add("File is too large. Max size limit is 10MB.", Severity.Warning);
+                return;
+            }
+
+            _selectedFile = file;
+        }
+    }
+
+    private async Task UploadFile()
+    {
+        if (_selectedFile == null) return;
+
+        _uploading = true;
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            var fileStream = _selectedFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            var fileContent = new StreamContent(fileStream);
+            fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(_selectedFile.ContentType);
+            
+            content.Add(fileContent, "file", _selectedFile.Name);
+
+            var response = await Http.PostAsync("api/resume/upload", content);
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<ResumeUploadResponseDto>();
+                if (result != null && result.IsSuccess)
+                {
+                    Snackbar.Add(result.Message, Severity.Success);
+                    NavigationManager.NavigateTo("/profile");
+                }
+                else
+                {
+                    Snackbar.Add(result?.Message ?? "An unknown error occurred during parsing.", Severity.Error);
+                }
+            }
+            else
+            {
+                var errorMsg = await response.Content.ReadAsStringAsync();
+                Snackbar.Add($"Upload failed: {errorMsg}", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"An error occurred during upload: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+}

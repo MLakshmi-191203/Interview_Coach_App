@@ -1,0 +1,243 @@
+@page "/profile"
+@using InterviewCoach.Shared.Models
+@using InterviewCoach.Shared.DTOs
+@using Microsoft.JSInterop
+@attribute [Authorize]
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject IJSRuntime JSRuntime
+
+<MudText Typo="Typo.h3" Class="mb-6 font-weight-bold">My Profile</MudText>
+
+@if (_loading)
+{
+    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+}
+else if (_profile != null)
+{
+    <MudGrid>
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="3" Class="pa-4 text-center">
+                <MudAvatar Color="Color.Primary" Size="Size.Large" Class="mx-auto mt-4 mb-2" Style="width:80px;height:80px;font-size:2rem;">
+                    @(_profile.FullName.FirstOrDefault())
+                </MudAvatar>
+                <MudText Typo="Typo.h5" Class="font-weight-bold mt-2">@_profile.FullName</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">@_profile.Email</MudText>
+                
+                <MudDivider Class="my-4" />
+                
+                <MudText Typo="Typo.subtitle2" Class="mb-1">Resume Status</MudText>
+                <MudChip T="string" Color="Color.Warning" Size="Size.Small">@_profile.ResumeStatus</MudChip>
+                
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="/resume-upload" Class="mt-4" FullWidth="true" StartIcon="@Icons.Material.Filled.Upload">Upload Resume</MudButton>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" md="8">
+            <MudCard Elevation="3" Class="pa-4">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h6">Professional Details</MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <EditForm Model="@_profile" OnValidSubmit="SaveProfile">
+                        <MudGrid>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_profile.FullName" Label="Full Name" Variant="Variant.Outlined" Class="mb-4" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_profile.TargetRole" Label="Target Role (e.g. Software Engineer)" Variant="Variant.Outlined" Class="mb-4" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudSelect @bind-Value="_profile.ExperienceLevel" Label="Experience Level" Variant="Variant.Outlined" Class="mb-4">
+                                    <MudSelectItem Value="@("Entry Level")">Entry Level</MudSelectItem>
+                                    <MudSelectItem Value="@("Mid Level")">Mid Level</MudSelectItem>
+                                    <MudSelectItem Value="@("Senior Level")">Senior Level</MudSelectItem>
+                                    <MudSelectItem Value="@("Manager")">Manager</MudSelectItem>
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_profile.PreferredLanguage" Label="Preferred Language" Variant="Variant.Outlined" Class="mb-4" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="@_saving">
+                                    @if (_saving)
+                                    {
+                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true"/>
+                                        <MudText Class="ms-2">Saving...</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText>Save Changes</MudText>
+                                    }
+                                </MudButton>
+                            </MudItem>
+                        </MudGrid>
+                    </EditForm>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <MudCard Elevation="3" Class="pa-4 mt-6">
+        <MudCardHeader>
+            <CardHeaderContent>
+                <MudText Typo="Typo.h6" Class="font-weight-bold">Recent Resumes</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Your last 3 uploaded resumes and their parsed scores.</MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
+        <MudCardContent>
+            @if (_historyLoading)
+            {
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-4" />
+            }
+            else if (_resumes == null || !_resumes.Any())
+            {
+                <MudText Typo="Typo.body1" Align="Align.Center" Color="Color.Secondary" Class="my-4">No resumes uploaded yet.</MudText>
+            }
+            else
+            {
+                <MudTable Items="@_resumes" Hover="true" Elevation="0" Outlined="true">
+                    <HeaderContent>
+                        <MudTh>File Name</MudTh>
+                        <MudTh>Upload Date</MudTh>
+                        <MudTh>Score</MudTh>
+                        <MudTh Style="text-align: right">Actions</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="File Name">@context.FileName</MudTd>
+                        <MudTd DataLabel="Upload Date">@context.UploadedAt.ToLocalTime().ToString("g")</MudTd>
+                        <MudTd DataLabel="Score">
+                            <MudChip T="string" Color="@GetScoreColor(context.ResumeScore)" Size="Size.Small">@context.ResumeScore / 100</MudChip>
+                        </MudTd>
+                        <MudTd DataLabel="Actions" Style="text-align: right">
+                            <MudIconButton Icon="@Icons.Material.Filled.Download" Color="Color.Primary" OnClick="() => DownloadResume(context.Id, context.FileName)" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="() => DeleteResume(context.Id)" />
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudCardContent>
+    </MudCard>
+}
+
+@code {
+    private UserProfile? _profile;
+    private List<ResumeHistoryDto> _resumes = new();
+    private bool _loading = true;
+    private bool _saving = false;
+    private bool _historyLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _profile = await Http.GetFromJsonAsync<UserProfile>("api/profile");
+            await LoadResumeHistory();
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("Could not load profile. Please try logging in again.", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadResumeHistory()
+    {
+        _historyLoading = true;
+        try
+        {
+            _resumes = await Http.GetFromJsonAsync<List<ResumeHistoryDto>>("api/resume/recent") ?? new();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not load resume history: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _historyLoading = false;
+        }
+    }
+
+    private Color GetScoreColor(int score)
+    {
+        if (score >= 80) return Color.Success;
+        if (score >= 60) return Color.Warning;
+        return Color.Error;
+    }
+
+    private async Task DownloadResume(string id, string fileName)
+    {
+        try
+        {
+            var response = await Http.GetAsync($"api/resume/download/{id}");
+            if (response.IsSuccessStatusCode)
+            {
+                var fileStream = await response.Content.ReadAsStreamAsync();
+                using var streamRef = new DotNetStreamReference(stream: fileStream);
+                await JSRuntime.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
+                Snackbar.Add("Download started.", Severity.Info);
+            }
+            else
+            {
+                Snackbar.Add("Failed to download file.", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error downloading resume: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task DeleteResume(string id)
+    {
+        try
+        {
+            var response = await Http.DeleteAsync($"api/resume/{id}");
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Resume deleted successfully.", Severity.Success);
+                await LoadResumeHistory();
+                
+                // Refresh profile status
+                _profile = await Http.GetFromJsonAsync<UserProfile>("api/profile");
+            }
+            else
+            {
+                Snackbar.Add("Failed to delete resume.", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error deleting resume: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task SaveProfile()
+    {
+        _saving = true;
+        try
+        {
+            var response = await Http.PutAsJsonAsync("api/profile", _profile);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Profile saved successfully!", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add("Failed to save profile.", Severity.Error);
+            }
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("An error occurred while saving.", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -1,0 +1,266 @@
+@page "/interview-result/{SessionId}"
+@using InterviewCoach.Shared.DTOs
+@attribute [Authorize]
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+
+<PageTitle>Interview Result | Interview Coach</PageTitle>
+
+<style>
+    .result-hero {
+        background: linear-gradient(135deg, #1a237e 0%, #3f51b5 50%, #7c4dff 100%);
+        border-radius: 20px;
+        padding: 40px;
+        color: white;
+    }
+    .score-ring-container {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .score-label {
+        position: absolute;
+        text-align: center;
+    }
+    .q-panel {
+        border-radius: 14px !important;
+        border: 1px solid rgba(0,0,0,0.08);
+        margin-bottom: 16px;
+        overflow: hidden;
+    }
+    .q-panel-header {
+        padding: 16px 20px !important;
+    }
+    .score-chip-excellent { background: linear-gradient(90deg,#2e7d32,#43a047) !important; color:white !important; }
+    .score-chip-good      { background: linear-gradient(90deg,#e65100,#ff9800) !important; color:white !important; }
+    .score-chip-poor      { background: linear-gradient(90deg,#b71c1c,#e53935) !important; color:white !important; }
+    .answer-block {
+        background: #f5f5f5;
+        border-radius: 10px;
+        padding: 14px 18px;
+        border-left: 4px solid #9e9e9e;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        white-space: pre-wrap;
+    }
+    .suggested-block {
+        background: #e8f5e9;
+        border-left-color: #43a047;
+    }
+    .feedback-block {
+        background: #e3f2fd;
+        border-left-color: #1976d2;
+    }
+    .action-btn {
+        border-radius: 50px !important;
+        font-weight: 700 !important;
+        padding: 10px 28px !important;
+    }
+</style>
+
+@if (_loading)
+{
+    <MudGrid Justify="Justify.Center" Class="mt-12">
+        <MudItem xs="12" Class="text-center">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+            <MudText Typo="Typo.body1" Color="Color.Secondary" Class="mt-4">Loading your results...</MudText>
+        </MudItem>
+    </MudGrid>
+}
+else if (_result == null)
+{
+    <MudAlert Severity="Severity.Error" Class="mt-6">
+        Could not load results. <MudLink Href="/mock-interview">Start a new interview</MudLink>
+    </MudAlert>
+}
+else
+{
+    <!-- Result Hero -->
+    <div class="result-hero mb-8">
+        <MudGrid AlignItems="AlignItems.Center">
+            <MudItem xs="12" md="8">
+                <MudText Typo="Typo.overline" Style="color:rgba(255,255,255,0.7); letter-spacing:2px;">INTERVIEW COMPLETE</MudText>
+                <MudText Typo="Typo.h4" Class="font-weight-bold mb-2" Style="color:white;">@_result.Role</MudText>
+                <MudStack Row="true" Spacing="2" Class="mb-4" Wrap="Wrap.Wrap">
+                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.2);color:white;">@_result.InterviewType</MudChip>
+                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.2);color:white;">@_result.Difficulty</MudChip>
+                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.2);color:white;">@_result.YearsOfExperience yrs experience</MudChip>
+                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.2);color:white;">@_result.StartedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm")</MudChip>
+                </MudStack>
+                <MudText Typo="Typo.body1" Style="color:rgba(255,255,255,0.85);">
+                    @GetPerformanceSummary()
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" md="4" Class="text-center">
+                <div class="score-ring-container">
+                    <MudProgressCircular Value="@_result.OverallScore"
+                                        Color="@GetProgressColor(_result.OverallScore)"
+                                        Size="Size.Large"
+                                        StrokeWidth="6"
+                                        Style="width:140px; height:140px;" />
+                    <div class="score-label">
+                        <MudText Typo="Typo.h4" Class="font-weight-bold" Style="color:white;">@_result.OverallScore</MudText>
+                        <MudText Typo="Typo.caption" Style="color:rgba(255,255,255,0.75);">/ 100</MudText>
+                    </div>
+                </div>
+                <MudText Typo="Typo.subtitle2" Class="mt-2" Style="color:rgba(255,255,255,0.8);">Overall Score</MudText>
+            </MudItem>
+        </MudGrid>
+    </div>
+
+    <!-- Score Breakdown Cards -->
+    <MudGrid Class="mb-8">
+        <MudItem xs="12" sm="4">
+            <MudCard Elevation="2" Class="pa-4 text-center" Style="border-radius:14px;">
+                <MudIcon Icon="@Icons.Material.Filled.EmojiEvents" Color="Color.Warning" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h4" Class="font-weight-bold">@_result.OverallScore<MudText Typo="Typo.body2" Style="display:inline;">/100</MudText></MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Overall Score</MudText>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudCard Elevation="2" Class="pa-4 text-center" Style="border-radius:14px;">
+                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h4" Class="font-weight-bold">@_result.Questions.Count(q => q.Score >= 70)</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Strong Answers (≥70)</MudText>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudCard Elevation="2" Class="pa-4 text-center" Style="border-radius:14px;">
+                <MudIcon Icon="@Icons.Material.Filled.Quiz" Color="Color.Primary" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h4" Class="font-weight-bold">@_result.Questions.Count</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Questions Attempted</MudText>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- Question Results -->
+    <MudText Typo="Typo.h5" Class="font-weight-bold mb-4">Detailed Feedback</MudText>
+
+    @foreach (var q in _result.Questions)
+    {
+        <MudExpansionPanel Class="q-panel mb-3" Style="border-radius:14px;">
+            <TitleContent>
+                <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="q-panel-header" Style="width:100%;">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                        <MudAvatar Style="@($"background:{GetScoreBackground(q.Score)};color:white;width:36px;height:36px;font-size:0.9rem;font-weight:700;")">
+                            @q.QuestionNumber
+                        </MudAvatar>
+                        <MudText Typo="Typo.body1" Class="font-weight-medium" Style="max-width:500px;">
+                            @(q.QuestionText.Length > 90 ? q.QuestionText[..90] + "..." : q.QuestionText)
+                        </MudText>
+                    </MudStack>
+                    <MudChip T="string" Size="Size.Small" Class="@GetScoreChipClass(q.Score)">@q.Score / 100</MudChip>
+                </MudStack>
+            </TitleContent>
+            <ChildContent>
+                <MudDivider />
+                <div Class="pa-4">
+                    <MudText Typo="Typo.subtitle2" Class="font-weight-bold mb-2">
+                        <MudIcon Icon="@Icons.Material.Filled.HelpOutline" Size="Size.Small" Class="mr-1" />Question
+                    </MudText>
+                    <MudText Typo="Typo.body2" Class="mb-4" Style="line-height:1.6;">@q.QuestionText</MudText>
+
+                    <MudText Typo="Typo.subtitle2" Class="font-weight-bold mb-2">
+                        <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" Class="mr-1" />Your Answer
+                    </MudText>
+                    <div class="answer-block mb-4">
+                        @if (string.IsNullOrWhiteSpace(q.UserAnswer))
+                        {
+                            <em style="color:#9e9e9e;">No answer provided</em>
+                        }
+                        else
+                        {
+                            @q.UserAnswer
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(q.Feedback))
+                    {
+                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold mb-2">
+                            <MudIcon Icon="@Icons.Material.Filled.RateReview" Size="Size.Small" Class="mr-1" Color="Color.Info" />AI Feedback
+                        </MudText>
+                        <div class="answer-block feedback-block mb-4">@q.Feedback</div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(q.SuggestedAnswer))
+                    {
+                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold mb-2">
+                            <MudIcon Icon="@Icons.Material.Filled.Lightbulb" Size="Size.Small" Class="mr-1" Color="Color.Success" />Suggested Answer
+                        </MudText>
+                        <div class="answer-block suggested-block">@q.SuggestedAnswer</div>
+                    }
+                </div>
+            </ChildContent>
+        </MudExpansionPanel>
+    }
+
+    <!-- Action Buttons -->
+    <MudCard Elevation="2" Class="pa-6 mt-6" Style="border-radius:16px; text-align:center;">
+        <MudText Typo="Typo.h6" Class="font-weight-bold mb-2">Keep Practising!</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-6">
+            Regular mock interviews build confidence and sharpen your responses. Try a different role or difficulty next.
+        </MudText>
+        <MudStack Row="true" Justify="Justify.Center" Spacing="3" Wrap="Wrap.Wrap">
+            <MudButton id="btn-new-interview"
+                       Class="action-btn"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Replay"
+                       Href="/mock-interview">
+                Start New Interview
+            </MudButton>
+            <MudButton id="btn-go-profile"
+                       Class="action-btn"
+                       Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Person"
+                       Href="/profile">
+                Go to Profile
+            </MudButton>
+        </MudStack>
+    </MudCard>
+}
+
+@code {
+    [Parameter] public string SessionId { get; set; } = string.Empty;
+
+    private InterviewResultDto? _result;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _result = await Http.GetFromJsonAsync<InterviewResultDto>($"api/interview/{SessionId}/result");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load results: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string GetPerformanceSummary()
+    {
+        if (_result == null) return string.Empty;
+        return _result.OverallScore >= 80
+            ? "Excellent performance! You demonstrated strong knowledge and communication skills."
+            : _result.OverallScore >= 60
+                ? "Good effort! Review the feedback below to strengthen your weaker areas."
+                : "Keep practising! Focus on the suggested answers to improve your responses.";
+    }
+
+    private Color GetProgressColor(int score) =>
+        score >= 80 ? Color.Success : score >= 60 ? Color.Warning : Color.Error;
+
+    private string GetScoreBackground(int score) =>
+        score >= 80 ? "#2e7d32" : score >= 60 ? "#e65100" : "#b71c1c";
+
+    private string GetScoreChipClass(int score) =>
+        score >= 80 ? "score-chip-excellent" : score >= 60 ? "score-chip-good" : "score-chip-poor";
+}

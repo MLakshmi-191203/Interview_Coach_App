@@ -1,0 +1,381 @@
+@page "/mock-interview"
+@using InterviewCoach.Shared.DTOs
+@attribute [Authorize]
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+
+<PageTitle>Mock Interview | Interview Coach</PageTitle>
+
+<style>
+    .hero-gradient {
+        background: linear-gradient(135deg, #3f51b5 0%, #7c4dff 50%, #651fff 100%);
+        border-radius: 20px;
+        padding: 48px 40px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+    .hero-gradient::before {
+        content: '';
+        position: absolute;
+        top: -60px; right: -60px;
+        width: 200px; height: 200px;
+        background: rgba(255,255,255,0.08);
+        border-radius: 50%;
+    }
+    .hero-gradient::after {
+        content: '';
+        position: absolute;
+        bottom: -80px; left: -40px;
+        width: 280px; height: 280px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 50%;
+    }
+    .stat-card {
+        border-radius: 16px;
+        border: 1px solid rgba(63,81,181,0.15);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 32px rgba(63,81,181,0.18) !important;
+    }
+    .start-btn {
+        font-size: 1.1rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.5px;
+        padding: 14px 40px !important;
+        border-radius: 50px !important;
+        background: linear-gradient(90deg, #ffffff, #e8eaf6) !important;
+        color: #3f51b5 !important;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2) !important;
+        transition: all 0.2s ease !important;
+    }
+    .start-btn:hover {
+        transform: scale(1.04);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.28) !important;
+    }
+    .feature-icon {
+        background: linear-gradient(135deg, #e8eaf6, #c5cae9);
+        border-radius: 14px;
+        padding: 14px;
+        display: inline-flex;
+        margin-bottom: 12px;
+    }
+    .tips-card {
+        border-left: 4px solid #7c4dff;
+        border-radius: 12px;
+    }
+</style>
+
+@if (_generating)
+{
+    <MudGrid Justify="Justify.Center" Class="mt-12">
+        <MudItem xs="12" Class="text-center">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+            <MudText Typo="Typo.h6" Class="mt-4 font-weight-bold">Generating your personalized questions...</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">
+                Our AI is crafting questions tailored to your profile. This may take a few seconds.
+            </MudText>
+        </MudItem>
+    </MudGrid>
+}
+else
+{
+    <!-- Hero Banner -->
+    <div class="hero-gradient mb-8">
+        <MudGrid AlignItems="AlignItems.Center">
+            <MudItem xs="12" md="8">
+                <MudText Typo="Typo.overline" Style="color: rgba(255,255,255,0.75); letter-spacing:2px;">AI-POWERED</MudText>
+                <MudText Typo="Typo.h3" Class="font-weight-bold mb-3" Style="color:white; line-height:1.2;">
+                    Mock Interview Simulator
+                </MudText>
+                <MudText Typo="Typo.body1" Style="color: rgba(255,255,255,0.85); max-width: 520px; line-height:1.7;">
+                    Practice real interview scenarios tailored to your target role and experience level.
+                    Get AI-generated questions, submit your answers, and receive detailed feedback instantly.
+                </MudText>
+                <MudButton id="btn-start-mock-interview"
+                           Class="start-btn mt-6"
+                           Variant="Variant.Filled"
+                           StartIcon="@Icons.Material.Filled.PlayCircleFilled"
+                           OnClick="OpenSetupDialog">
+                    Start Mock Interview
+                </MudButton>
+            </MudItem>
+            <MudItem xs="12" md="4" Class="text-center">
+                <MudIcon Icon="@Icons.Material.Filled.RecordVoiceOver"
+                         Style="font-size:9rem; color:rgba(255,255,255,0.18);" />
+            </MudItem>
+        </MudGrid>
+    </div>
+
+    <!-- Stats Row -->
+    <MudGrid Class="mb-8">
+        <MudItem xs="12" sm="4">
+            <MudCard Elevation="2" Class="stat-card pa-4 text-center">
+                <div class="feature-icon mx-auto">
+                    <MudIcon Icon="@Icons.Material.Filled.Quiz" Color="Color.Primary" Size="Size.Large" />
+                </div>
+                <MudText Typo="Typo.h4" Class="font-weight-bold" Color="Color.Primary">5</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Questions Per Session</MudText>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudCard Elevation="2" Class="stat-card pa-4 text-center">
+                <div class="feature-icon mx-auto">
+                    <MudIcon Icon="@Icons.Material.Filled.Category" Color="Color.Secondary" Size="Size.Large" />
+                </div>
+                <MudText Typo="Typo.h4" Class="font-weight-bold" Color="Color.Secondary">4</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Interview Types</MudText>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudCard Elevation="2" Class="stat-card pa-4 text-center">
+                <div class="feature-icon mx-auto">
+                    <MudIcon Icon="@Icons.Material.Filled.Insights" Style="color:#7c4dff;" Size="Size.Large" />
+                </div>
+                <MudText Typo="Typo.h4" Class="font-weight-bold" Style="color:#7c4dff;">AI</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Instant Feedback</MudText>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- How It Works -->
+    <MudCard Elevation="2" Class="pa-6 mb-8" Style="border-radius:16px;">
+        <MudText Typo="Typo.h5" Class="font-weight-bold mb-4">How It Works</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="3" Class="text-center">
+                <MudAvatar Color="Color.Primary" Style="margin:0 auto 12px;">1</MudAvatar>
+                <MudText Typo="Typo.subtitle2" Class="font-weight-bold">Set Up</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Choose your role, paste a JD, and set experience level</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="3" Class="text-center">
+                <MudAvatar Color="Color.Secondary" Style="margin:0 auto 12px;">2</MudAvatar>
+                <MudText Typo="Typo.subtitle2" Class="font-weight-bold">Get Questions</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">AI generates 5 targeted interview questions</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="3" Class="text-center">
+                <MudAvatar Style="background:#7c4dff; color:white; margin:0 auto 12px;">3</MudAvatar>
+                <MudText Typo="Typo.subtitle2" Class="font-weight-bold">Answer</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Type your answers at your own pace</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="3" Class="text-center">
+                <MudAvatar Color="Color.Success" Style="margin:0 auto 12px;">4</MudAvatar>
+                <MudText Typo="Typo.subtitle2" Class="font-weight-bold">Review</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Get scores, feedback, and suggested answers</MudText>
+            </MudItem>
+        </MudGrid>
+    </MudCard>
+
+    <!-- Tips Card -->
+    <MudCard Elevation="1" Class="pa-5 tips-card" Style="border-radius:12px;">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudIcon Icon="@Icons.Material.Filled.Lightbulb" Color="Color.Warning" />
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold ml-2">Pro Tips</MudText>
+        </MudStack>
+        <MudList T="string" Dense="true">
+            <MudListItem T="string" Icon="@Icons.Material.Filled.CheckCircle" IconColor="Color.Success">
+                Paste the actual Job Description for highly targeted questions
+            </MudListItem>
+            <MudListItem T="string" Icon="@Icons.Material.Filled.CheckCircle" IconColor="Color.Success">
+                Use the STAR method (Situation, Task, Action, Result) for behavioral questions
+            </MudListItem>
+            <MudListItem T="string" Icon="@Icons.Material.Filled.CheckCircle" IconColor="Color.Success">
+                Answer all questions before submitting — you can't go back after submission
+            </MudListItem>
+        </MudList>
+    </MudCard>
+}
+
+@if (_dialogOpen)
+{
+    <MudOverlay Visible="true" DarkBackground="true" ZIndex="9999">
+        <MudCard Style="max-width:720px; margin:auto; border-radius:20px; padding:24px;">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+                <MudIcon Icon="@Icons.Material.Filled.Settings" Color="Color.Primary" Class="mr-2" />
+                <MudText Typo="Typo.h6" Class="font-weight-bold">Interview Setup</MudText>
+            </MudStack>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+                Configure your interview session. The more detail you provide, the more tailored your questions will be.
+            </MudText>
+        <EditForm Model="_setup" OnValidSubmit="GenerateQuestions">
+            <DataAnnotationsValidator />
+
+            <MudTextField id="setup-role"
+                          @bind-Value="_setup.Role"
+                          Label="Target Role / Job Position"
+                          Variant="Variant.Outlined"
+                          Class="mb-4"
+                          HelperText="e.g. Data Analyst, Power BI Developer, Software Engineer"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Work"
+                          AdornmentColor="Color.Primary"
+                          For="@(() => _setup.Role)" />
+
+            <MudTextField id="setup-jd"
+                          @bind-Value="_setup.JobDescription"
+                          Label="Job Description"
+                          Variant="Variant.Outlined"
+                          Class="mb-4"
+                          Lines="5"
+                          HelperText="Paste the JD here for highly targeted questions"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Description"
+                          AdornmentColor="Color.Primary"
+                          For="@(() => _setup.JobDescription)" />
+
+            <MudNumericField id="setup-experience"
+                             T="int"
+                             @bind-Value="_setup.YearsOfExperience"
+                             Label="Years of Experience"
+                             Variant="Variant.Outlined"
+                             Class="mb-4"
+                             Min="0" Max="50"
+                             Adornment="Adornment.Start"
+                             AdornmentIcon="@Icons.Material.Filled.Timeline"
+                             AdornmentColor="Color.Primary"
+                             For="@(() => _setup.YearsOfExperience)" />
+
+            <MudSelect id="setup-type"
+                       @bind-Value="_setup.InterviewType"
+                       Label="Interview Type"
+                       Variant="Variant.Outlined"
+                       Class="mb-4"
+                       Adornment="Adornment.Start"
+                       AdornmentIcon="@Icons.Material.Filled.Category"
+                       AdornmentColor="Color.Primary"
+                       For="@(() => _setup.InterviewType)">
+                <MudSelectItem Value="@("HR")">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Small" Class="mr-2" />HR Interview
+                    </MudStack>
+                </MudSelectItem>
+                <MudSelectItem Value="@("Technical")">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.Code" Size="Size.Small" Class="mr-2" />Technical Interview
+                    </MudStack>
+                </MudSelectItem>
+                <MudSelectItem Value="@("Behavioral")">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.Psychology" Size="Size.Small" Class="mr-2" />Behavioral Interview
+                    </MudStack>
+                </MudSelectItem>
+                <MudSelectItem Value="@("Managerial")">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.ManageAccounts" Size="Size.Small" Class="mr-2" />Managerial Interview
+                    </MudStack>
+                </MudSelectItem>
+            </MudSelect>
+
+            <MudSelect id="setup-difficulty"
+                       @bind-Value="_setup.Difficulty"
+                       Label="Difficulty Level"
+                       Variant="Variant.Outlined"
+                       Class="mb-2"
+                       Adornment="Adornment.Start"
+                       AdornmentIcon="@Icons.Material.Filled.BarChart"
+                       AdornmentColor="Color.Primary"
+                       For="@(() => _setup.Difficulty)">
+                <MudSelectItem Value="@("Easy")">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small" Class="mr-2">Easy</MudChip>Great for beginners
+                    </MudStack>
+                </MudSelectItem>
+                <MudSelectItem Value="@("Medium")">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudChip T="string" Color="Color.Warning" Size="Size.Small" Class="mr-2">Medium</MudChip>Balanced challenge
+                    </MudStack>
+                </MudSelectItem>
+                <MudSelectItem Value="@("Hard")">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small" Class="mr-2">Hard</MudChip>Senior-level rigor
+                    </MudStack>
+                </MudSelectItem>
+            </MudSelect>
+
+            <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+                <MudButton id="btn-cancel-setup"
+                           Variant="Variant.Text"
+                           Color="Color.Default"
+                           OnClick="CloseDialog"
+                           Class="mr-2">Cancel</MudButton>
+                <MudButton id="btn-generate-questions"
+                           ButtonType="ButtonType.Submit"
+                           Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.AutoAwesome"
+                           Style="border-radius:50px; padding: 8px 28px;">
+                    Generate Questions
+                </MudButton>
+            </MudStack>
+        </EditForm>
+        </MudCard>
+    </MudOverlay>
+}
+
+@code {
+    private InterviewSetupDto _setup = new()
+    {
+        InterviewType = "Technical",
+        Difficulty = "Medium",
+        YearsOfExperience = 2
+    };
+
+    private bool _dialogOpen = false;
+    private bool _generating = false;
+
+    private void OpenSetupDialog()
+    {
+        _setup = new InterviewSetupDto
+        {
+            InterviewType = "Technical",
+            Difficulty = "Medium",
+            YearsOfExperience = 2
+        };
+        _dialogOpen = true;
+    }
+
+    private void CloseDialog()
+    {
+        _dialogOpen = false;
+    }
+
+    private async Task GenerateQuestions()
+    {
+        _dialogOpen = false;
+        _generating = true;
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/interview/start", _setup);
+            if (response.IsSuccessStatusCode)
+            {
+                var session = await response.Content.ReadFromJsonAsync<InterviewSessionDto>();
+                if (session != null)
+                {
+                    NavigationManager.NavigateTo($"/interview-session/{session.Id}");
+                    return;
+                }
+
+                Snackbar.Add("Received an invalid interview session from the server.", Severity.Error);
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                Snackbar.Add($"Failed to generate questions: {error}", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"An error occurred: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _generating = false;
+            StateHasChanged();
+        }
+    }
+}

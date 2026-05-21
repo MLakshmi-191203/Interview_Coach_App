@@ -1,0 +1,74 @@
+@page "/register"
+@using InterviewCoach.Shared.DTOs
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+<MudGrid Justify="Justify.Center" Class="mt-10">
+    <MudItem xs="12" sm="8" md="6" lg="4">
+        <MudCard Elevation="4" Class="pa-4">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h4" Align="Align.Center" Class="font-weight-bold mb-2">Join Us</MudText>
+                    <MudText Typo="Typo.body2" Align="Align.Center" Color="Color.Secondary">Create an account to ace your interviews.</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <EditForm Model="@_registerRequest" OnValidSubmit="HandleRegister">
+                    <DataAnnotationsValidator />
+                    <MudTextField @bind-Value="_registerRequest.FullName" Label="Full Name" Variant="Variant.Outlined" Class="mb-4" For="@(() => _registerRequest.FullName)" />
+                    <MudTextField @bind-Value="_registerRequest.Email" Label="Email" Variant="Variant.Outlined" Class="mb-4" For="@(() => _registerRequest.Email)" />
+                    <MudTextField @bind-Value="_registerRequest.Password" Label="Password" Variant="Variant.Outlined" InputType="InputType.Password" Class="mb-4" For="@(() => _registerRequest.Password)" />
+                    <MudTextField @bind-Value="_registerRequest.ConfirmPassword" Label="Confirm Password" Variant="Variant.Outlined" InputType="InputType.Password" Class="mb-4" For="@(() => _registerRequest.ConfirmPassword)" />
+                    
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4 py-2" Disabled="@_loading">
+                        @if (_loading)
+                        {
+                            <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true"/>
+                            <MudText Class="ms-2">Registering...</MudText>
+                        }
+                        else
+                        {
+                            <MudText>Register</MudText>
+                        }
+                    </MudButton>
+                </EditForm>
+            </MudCardContent>
+            <MudCardActions Class="justify-center mt-2 mb-2">
+                <MudText Typo="Typo.body2">Already have an account? <MudLink Href="/login" Color="Color.Primary">Log in</MudLink></MudText>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private RegisterRequest _registerRequest = new();
+    private bool _loading = false;
+
+    private async Task HandleRegister()
+    {
+        _loading = true;
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/auth/register", _registerRequest);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Registration successful! You can now log in.", Severity.Success);
+                NavigationManager.NavigateTo("/login");
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                Snackbar.Add($"Registration failed: {error}", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("An error occurred during registration.", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}
